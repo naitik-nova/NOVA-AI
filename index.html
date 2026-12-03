@@ -1082,8 +1082,9 @@ function addMessage(text, type) {
     return bubble;
 }
 
+
 function addCopyButton(bubble) {
-        if (bubble.querySelector(".copy-message")) return;
+    if (bubble.querySelector(".copy-message")) return;
 
     const copyButton = document.createElement("button");
     copyButton.className = "copy-message";
@@ -1091,26 +1092,65 @@ function addCopyButton(bubble) {
     copyButton.title = "Copy message";
 
     copyButton.style.cssText = `
-    display: block;
-    margin-top: 10px;
-    padding: 7px 14px;
-    border: 1px solid rgba(101, 213, 255, 0.4);
-    border-radius: 9px;
-    background: linear-gradient(
-        135deg,
-        rgba(23, 44, 66, 0.95),
-        rgba(30, 35, 70, 0.95)
-    );
-    color: #65d5ff;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    box-shadow: 0 0 10px rgba(101, 213, 255, 0.12);
-    transition: all 0.25s ease;
-`;
+        display: block;
+        margin-top: 10px;
+        padding: 7px 14px;
+        border: 1px solid rgba(101, 213, 255, 0.4);
+        border-radius: 9px;
+        background: linear-gradient(
+            135deg,
+            rgba(23, 44, 66, 0.95),
+            rgba(30, 35, 70, 0.95)
+        );
+        color: #65d5ff;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 0 10px rgba(101, 213, 255, 0.12);
+        transition: all 0.25s ease;
+    `;
+
+    copyButton.addEventListener("click", async () => {
+        const messageClone = bubble.cloneNode(true);
+
+        messageClone.querySelectorAll("button").forEach(button => {
+            button.remove();
+        });
+
+        const textToCopy = messageClone.innerText.trim();
+
+        try {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(textToCopy);
+            } else {
+                const textarea = document.createElement("textarea");
+                textarea.value = textToCopy;
+                textarea.style.position = "fixed";
+                textarea.style.opacity = "0";
+
+                document.body.appendChild(textarea);
+                textarea.select();
+
+                const copied = document.execCommand("copy");
+                textarea.remove();
+
+                if (!copied) throw new Error("Copy failed");
+            }
+
+            copyButton.textContent = "Copied!";
+            setTimeout(() => {
+                copyButton.textContent = "Copy";
+            }, 1500);
+
+        } catch (error) {
+            console.error("Copy failed:", error);
+            copyButton.textContent = "Copy failed";
+        }
+    });
 
     bubble.appendChild(copyButton);
 }
+
 
 function addRegenerateButton(bubble, prompt, botMessage) {
     if (bubble.querySelector(".regenerate-message")) return;
